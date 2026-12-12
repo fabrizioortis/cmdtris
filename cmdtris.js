@@ -15,7 +15,7 @@ const GREEN = '\x1b[32m';
 const GOLD = '\x1b[1;33m';
 const RESET = '\x1b[0m';
 const DIM = '\x1b[2m';
-const EFFECT_BELLS = { move: 1, rotate: 2, lock: 1, drop: 2, lineClear: 3, gameOver: 4 };
+const EFFECT_BELLS = { move: 1, rotate: 2, lock: 1, drop: 2, gameOver: 4 };
 let game = createGame();
 let elapsed = 0;
 let lastFrame = Date.now();
@@ -100,10 +100,19 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
         }
     }
 
+    function playLineClearEffect(lines) {
+        if (!soundEnabled) return;
+        for (let pulse = 0; pulse < lines; pulse++) {
+            setTimeout(() => {
+                if (soundEnabled && !stopped) process.stdout.write('\x07');
+            }, pulse * 150);
+        }
+    }
+
     function playTransitionEffect(previousPiece, previousLines, wasGameOver) {
         const cleared = game.lines - previousLines;
         if (cleared >= 4) playTetrisEffect();
-        else if (cleared > 0) playEffect('lineClear');
+        else if (cleared > 0) playLineClearEffect(cleared);
         if (!wasGameOver && game.gameOver) playEffect('gameOver');
         else if (cleared === 0 && game.piece !== previousPiece) playEffect('lock');
     }
