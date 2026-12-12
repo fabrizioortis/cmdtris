@@ -102,10 +102,10 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
 
     function playLineClearEffect(lines) {
         if (!soundEnabled) return;
-        for (let pulse = 0; pulse < lines; pulse++) {
+        for (let pulse = 0; pulse < lines + 1; pulse++) {
             setTimeout(() => {
                 if (soundEnabled && !stopped) process.stdout.write('\x07');
-            }, pulse * 150);
+            }, (pulse + 1) * 180);
         }
     }
 
