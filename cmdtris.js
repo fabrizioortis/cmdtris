@@ -19,6 +19,7 @@ let game = createGame();
 let elapsed = 0;
 let lastFrame = Date.now();
 let stopped = false;
+let soundEnabled = true;
 
 if (!process.stdin.isTTY || !process.stdout.isTTY) {
     process.stderr.write('CMDTRIS richiede un terminale interattivo. Avvialo con: node cmdtris.js\n');
@@ -41,14 +42,16 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
             }
         }
 
-        const info = `${GREEN}CMDTRIS${RESET} | P:${game.score} R:${game.lines} L:${game.level} Next:${game.nextType}`;
+        const info = `${GREEN}CMDTRIS${RESET} | P:${game.score} R:${game.lines} L:${game.level} Next:${game.nextType} Audio:${soundEnabled ? 'ON' : 'OFF'}`;
         const controls = game.gameOver
-            ? 'GAME OVER | R nuova partita | Q esci'
+            ? 'GAME OVER | R nuova | M audio | Q esci'
             : game.paused
-                ? 'PAUSA | P riprendi | Q esci'
-                : process.stdout.columns >= 64
-                    ? '←/→ muovi  ↓ giù  ↑/X ruota  Z inversa  SP drop  P pausa  Q esci'
-                    : '←→muovi ↓giu ↑ruota Zindietro SPdrop Ppausa Qesci';
+                ? 'PAUSA | P riprendi | M audio | Q esci'
+                : process.stdout.columns >= 84
+                    ? '←/→ muovi | ↓ giù | ↑/X ruota | Z inversa | SP drop | P pausa | M audio | Q esci'
+                    : process.stdout.columns >= 64
+                        ? '←→ muovi ↓ giù ↑ ruota Z inversa SP drop P pausa M audio Q esci'
+                        : '←→muovi ↓giu ↑ruota Zinv SPdrop Ppausa Mmute Qesci';
         const rows = [
             `+${'--'.repeat(WIDTH)}+`,
             ...view.map(row => `|${row.map(cell => cell ? `${GREEN}[]${RESET}` : `${DIM}..${RESET}`).join('')}|`),
@@ -80,7 +83,7 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
     }
 
     function playEffect(effect) {
-        process.stdout.write('\x07'.repeat(EFFECT_BELLS[effect]));
+        if (soundEnabled) process.stdout.write('\x07'.repeat(EFFECT_BELLS[effect]));
     }
 
     function playTransitionEffect(previousPiece, previousLines, wasGameOver) {
@@ -101,6 +104,11 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
         const name = key.name;
         if ((key.ctrl && name === 'c') || name === 'q') {
             quit();
+            return;
+        }
+        if (name === 'm') {
+            soundEnabled = !soundEnabled;
+            render();
             return;
         }
         if (game.gameOver) {

@@ -30,6 +30,7 @@ Non serve eseguire `npm install`: CMDTRIS usa solo moduli inclusi in Node.js.
 | `Z` | Ruota nella direzione opposta |
 | `Spazio` | Caduta immediata |
 | `P` | Pausa o riprendi |
+| `M` | Attiva o disattiva gli effetti sonori |
 | `R` | Nuova partita dopo il game over |
 | `Q` | Esci |
 
