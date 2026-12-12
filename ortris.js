@@ -58,7 +58,14 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
                         : '←→muovi ↓giu ↑ruota Zinv SPdrop Ppausa Mmute Qesci';
         const rows = [
             `+${'--'.repeat(WIDTH)}+`,
-            ...view.map(row => `|${row.map(cell => cell ? `${blockColor}[]${RESET}` : `${DIM}..${RESET}`).join('')}|`),
+            ...view.map((row, y) => {
+                if (game.gameOver && y === Math.floor(HEIGHT / 2)) {
+                    const message = 'GAME OVER';
+                    const leftPadding = Math.floor((WIDTH * 2 - message.length) / 2);
+                    return `|${' '.repeat(leftPadding)}${GOLD}${message}${RESET}${' '.repeat(WIDTH * 2 - leftPadding - message.length)}|`;
+                }
+                return `|${row.map(cell => cell ? `${blockColor}[]${RESET}` : `${DIM}..${RESET}`).join('')}|`;
+            }),
             `+${'--'.repeat(WIDTH)}+`,
             info,
             celebrating ? `${GOLD}*** TETRIS! 4 RIGHE! ***${RESET}` : controls
