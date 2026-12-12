@@ -1,6 +1,6 @@
-# CMDTRIS
+# ORTRIS
 
-CMDTRIS è un gioco di blocchi per terminale scritto in Node.js. Non richiede dipendenze, non usa la rete e non salva punteggi o altri dati.
+ORTRIS è un progetto a scopo didattico: un gioco di blocchi per terminale scritto in Node.js, realizzato per esercitarsi con JavaScript e con la logica di un videogioco. Non richiede dipendenze, non usa la rete e non salva punteggi o altri dati.
 
 ## Requisiti
 
@@ -12,12 +12,12 @@ CMDTRIS è un gioco di blocchi per terminale scritto in Node.js. Non richiede di
 Clona il repository e avvia il gioco:
 
 ```sh
-git clone https://github.com/fabrizioortis/cmdtris.git
-cd cmdtris
-node cmdtris.js
+git clone https://github.com/fabrizioortis/ortris.git
+cd ortris
+node ortris.js
 ```
 
-Non serve eseguire `npm install`: CMDTRIS usa solo moduli inclusi in Node.js.
+Non serve eseguire `npm install`: ORTRIS usa solo moduli inclusi in Node.js.
 
 ## Comandi
 
@@ -38,7 +38,7 @@ Non serve eseguire `npm install`: CMDTRIS usa solo moduli inclusi in Node.js.
 
 Il livello aumenta ogni 10 righe completate e la velocità di caduta cresce a ogni livello. Le righe completate assegnano, per livello, 40 punti (1 riga), 100 (2), 300 (3) o 1.200 (4 righe, “Tetris”). La discesa rapida e la caduta immediata assegnano punti aggiuntivi.
 
-CMDTRIS riproduce solo effetti sonori tramite la campanella del terminale; `M` li disattiva o riattiva. Le cancellazioni da una a tre righe danno un singolo bip. Solo il Tetris di 4 righe attiva la sequenza sonora celebrativa e il lampeggio della griglia. Non c'è musica di sottofondo.
+ORTRIS riproduce solo effetti sonori tramite la campanella del terminale; `M` li disattiva o riattiva. Le cancellazioni da una a tre righe danno un singolo bip. Solo il Tetris di 4 righe attiva la sequenza sonora celebrativa e il lampeggio della griglia. Non c'è musica di sottofondo.
 
 ## Test
 

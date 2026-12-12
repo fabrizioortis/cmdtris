@@ -24,7 +24,7 @@ let soundEnabled = true;
 let tetrisCelebrationUntil = 0;
 
 if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    process.stderr.write('CMDTRIS richiede un terminale interattivo. Avvialo con: node cmdtris.js\n');
+    process.stderr.write('ORTRIS richiede un terminale interattivo. Avvialo con: node ortris.js\n');
     process.exitCode = 1;
 } else {
     readline.emitKeypressEvents(process.stdin);
@@ -46,7 +46,7 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
             }
         }
 
-        const info = `${GREEN}CMDTRIS${RESET} | P:${game.score} R:${game.lines} L:${game.level} Next:${game.nextType} Audio:${soundEnabled ? 'ON' : 'OFF'}`;
+        const info = `${GREEN}ORTRIS${RESET} | P:${game.score} R:${game.lines} L:${game.level} Next:${game.nextType} Audio:${soundEnabled ? 'ON' : 'OFF'}`;
         const controls = game.gameOver
             ? 'GAME OVER | R nuova | M audio | Q esci'
             : game.paused
