@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetris - Terminal</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            background-color: #333;
+            color: white;
+            font-family: monospace;
+            padding: 20px;
+        }
+
+        #game-container {
+            display: flex;
+            gap: 30px;
+            background-color: #1a1a1a;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        #game-board {
+            border: 5px solid #444;
+            background-color: #000;
+            display: grid;
+        }
+
+        .grid-cell {
+            width: 30px; /* Dimensione di ogni blocco */
+            height: 30px;
+            box-sizing: border-box;
+        }
+
+        /* Stili per i blocchi colorati */
+        .block-I { background-color: #00FFFF; border: 2px outset #fff; }
+        .block-J { background-color: #0000FF; border: 2px outset #fff; }
+        .block-L { background-color: #FFA500; border: 2px outset #fff; }
+        .block-O { background-color: #FFFF00; border: 2px outset #fff; }
+        .block-S { background-color: #00FF7F; border: 2px outset #fff; }
+        .block-T { background-color: #800080; border: 2px outset #fff; }
+        .block-Z { background-color: #FF4500; border: 2px outset #fff; }
+
+        #sidebar {
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 { margin-top: 0; font-size: 1.5em; }
+
+        #controls button {
+            padding: 10px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+
+        :root {
+            color-scheme: dark;
+            --phosphor: #a5ffb5;
+            --dim: #4c9a5d;
+            --screen: #07120a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 28px 16px;
+            color: var(--phosphor);
+            background: repeating-linear-gradient(0deg, #071009 0, #071009 3px, #09140b 4px);
+            font-family: "Courier New", monospace;
+        }
+
+        #game-title {
+            margin: 0 0 20px;
+            color: var(--phosphor);
+            font-size: 24px;
+            letter-spacing: 0;
+            text-shadow: 0 0 12px #61e77a;
+        }
+
+        #game-container {
+            gap: 26px;
+            align-items: flex-start;
+            padding: 22px;
+            border: 1px solid var(--dim);
+            border-radius: 0;
+            background: #050b06;
+            box-shadow: 0 0 28px #122817, inset 0 0 22px #0b1c0d;
+        }
+
+        #game-board {
+            gap: 0;
+            padding: 8px;
+            border: 1px solid var(--dim);
+            background: var(--screen);
+            box-shadow: inset 0 0 18px #102514;
+        }
+
+        .grid-cell {
+            position: relative;
+            display: grid;
+            width: 23px;
+            height: 19px;
+            place-items: center;
+            color: #24432a;
+            font-size: 14px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .grid-cell::before { content: ".."; }
+        .grid-cell[class*="block-"] { background: none; border: 0; color: var(--phosphor); text-shadow: 0 0 8px #61e77a; }
+        .grid-cell[class*="block-"]::before { content: "[]"; }
+
+        #sidebar { width: 190px; gap: 3px; }
+        #sidebar h2, #sidebar h3 { margin: 3px 0 8px; color: var(--phosphor); font-size: 15px; }
+        #sidebar p { margin: 5px 0; color: #b8cdbb; font-size: 13px; }
+        #sidebar p span { color: var(--phosphor); }
+        #sidebar h2::before, #sidebar h3::before { content: "> "; color: var(--dim); }
+        #sidebar #next-piece { display: grid; width: max-content; grid-template-columns: repeat(4, 18px); grid-template-rows: repeat(4, 18px); margin: 6px 0 15px; }
+        #next-piece span { display: grid; place-items: center; color: var(--phosphor); font-size: 12px; font-weight: bold; }
+        #next-piece span.filled::before { content: "[]"; text-shadow: 0 0 8px #61e77a; }
+
+        #sidebar h3 { margin-top: 16px; }
+        #sidebar p:nth-of-type(n+4) { font-size: 12px; }
+        #controls button, #game-over-screen button, .touch-controls button {
+            color: var(--phosphor);
+            border: 1px solid var(--dim);
+            border-radius: 0;
+            background: #0a190d;
+            font: bold 13px "Courier New", monospace;
+        }
+        #controls button:hover, #game-over-screen button:hover, .touch-controls button:hover { background: #15341b; }
+        #controls button { margin-top: 12px; }
+
+        #game-over-screen {
+            position: fixed;
+            z-index: 2;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--phosphor);
+            background: rgb(0 0 0 / 88%);
+            text-align: center;
+        }
+
+        #game-over-screen h2 { font-size: 24px; }
+        .touch-controls { display: none; }
+
+        @media (max-width: 600px) {
+            body { padding: 18px 8px; }
+            #game-title { font-size: 20px; }
+            #game-container { gap: 8px; max-width: 100%; padding: 8px; }
+            #game-board { padding: 4px; }
+            .grid-cell { width: min(5vw, 23px); height: min(4.7vw, 19px); font-size: min(3.4vw, 14px); }
+            #sidebar { width: min(32vw, 145px); }
+            #sidebar p { font-size: 11px; }
+            .touch-controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: min(100%, 380px); margin-top: 12px; }
+            .touch-controls button { min-height: 42px; padding: 4px 2px; font-size: 12px; touch-action: manipulation; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1 id="game-title">TETRIS</h1>
+
+    <div id="game-container">
+        <!-- La griglia del gioco (10x20) -->
+        <div id="game-board"></div>
+
+        <div id="sidebar">
+            <h2>Stato</h2>
+            <p>Punti: <span id="score">0</span></p>
+            <p>Righe: <span id="lines-cleared">0</span></p>
+            <p>Livello: <span id="level">1</span></p>
+            <h3>Prossimo</h3>
+            <div id="next-piece" aria-label="Prossimo pezzo"></div>
+
+            <h3>Comandi</h3>
+            <p>&lt; / &gt; : Muovi</p>
+            <p>^ / X : Ruota</p>
+            <p>v : Caduta rapida</p>
+            <p>Spazio : Drop immediato</p>
+            <p>P : Pausa</p>
+            
+            <div id="controls">
+                <button id="start-button">[ INIZIA ]</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="touch-controls" aria-label="Comandi touch">
+        <button type="button" data-action="left" aria-label="Muovi a sinistra">[ &lt; ]</button>
+        <button type="button" data-action="right" aria-label="Muovi a destra">[ &gt; ]</button>
+        <button type="button" data-action="rotate" aria-label="Ruota">[ ^ ]</button>
+        <button type="button" data-action="down" aria-label="Caduta rapida">[ v ]</button>
+        <button type="button" data-action="drop" aria-label="Drop immediato">[ DROP ]</button>
+    </div>
+
+    <!-- Schermata GameOver che copre il gioco -->
+    <div id="game-over-screen">
+        <h2>GAME OVER</h2>
+        <p>Punteggio finale: <span id="final-score">0</span></p>
+        <button onclick="location.reload()">Ricomincia</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🎮 LOGICA DI GIOCO AVANZATA (JAVASCRIPT)
+        // ==========================================
+
+        const BOARD_WIDTH = 10;
+        const BOARD_HEIGHT = 20;
+        // Variabili CSS Grid renderanno le celle correttamente, non è necessario un CELL_SIZE costante.
+
+        const boardElement = document.getElementById('game-board');
+        const scoreElement = document.getElementById('score');
+        const linesElement = document.getElementById('lines-cleared');
+        const levelElement = document.getElementById('level');
+        const startButton = document.getElementById('start-button');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreElement = document.getElementById('final-score');
+
+        // --- Array e Stato di Gioco ---
+        let board = []; 
+        let currentPiece; 
+        let pieceX = 0; 
+        let pieceY = 0; 
+        let gameLoopId; 
+        let dropInterval = 1000; // Intervallo iniziale in ms (Gravità)
+        let gameSpeed = 1000; 
+        let score = 0;
+        let linesCleared = 0;
+        let level = 1;
+        let isPlaying = false;
+
+        // --- Oggetti e Definizioni dei Blocchi (Tetriminos) ---
+        // Rappresentazione semplificata per la massima compatibilità col modello.
+        const TETROMINOS = {
+            'I': { color: 'block-I', shapeData: [
+                [0, 0, 0, 0],
+                [1, 1, 1, 1], // Blocco attivo X da [0][1] a [3][1]
+                [0, 0, 0, 0],
+                [0, 0, 0, 0]
+            ]},
+            'J': { color: 'block-J', shapeData: [
+                [1, 0, 0],
+                [1, 1, 1],
+                [0, 0, 0]
+            ]},
+            'L': { color: 'block-L', shapeData: [
+                [0, 0, 1],
+                [1, 1, 1],
+                [0, 0, 0]
+            ]},
+            'O': { color: 'block-O', shapeData: [
+                [1, 1],
+                [1, 1]
+            ]},
+            'S': { color: 'block-S', shapeData: [
+                [0, 1, 1],
+                [1, 1, 0],
+                [0, 0, 0]
+            ]},
+            'T': { color: 'block-T', shapeData: [
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 0, 0]
+            ]},
+            'Z': { color: 'block-Z', shapeData: [
+                [1, 1, 0],
+                [0, 1, 1],
+                [0, 0, 0]
+            ]}
+        };
+
+        // --- Servizio Audio (Web Audio API) ---
+        let audioContext;
+        
+        function initAudio() {
+            try {
+                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+            } catch (e) {
+                console.warn("Web Audio API non supportato o bloccato.");
+            }
+        }
+
+        function playSoundSynth(frequency, duration = 0.1, type = 'square', volume = 0.1, endFrequency = null, delay = 0) {
+            if (!audioContext || audioContext.state === 'closed') return;
+
+            const play = () => {
+                const startAt = audioContext.currentTime + delay;
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, startAt);
+                if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startAt + duration);
+                gainNode.gain.setValueAtTime(0.001, startAt);
+                gainNode.gain.linearRampToValueAtTime(volume, startAt + 0.008);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+                oscillator.start(startAt);
+                oscillator.stop(startAt + duration + 0.01);
+            };
+
+            if (audioContext.state === 'suspended') audioContext.resume().then(play).catch(() => {});
+            else play();
+        }
+
+        function playSoundMove() {
+            playSoundSynth(280, 0.045, 'square', 0.045, 210);
+        }
+
+        function playSoundRotate() {
+            playSoundSynth(340, 0.075, 'square', 0.06, 500);
+        }
+
+        function playSoundLock() {
+            playSoundSynth(155, 0.07, 'square', 0.08, 105);
+        }
+
+        function playSoundDrop() {
+            playSoundSynth(260, 0.12, 'triangle', 0.09, 65);
+        }
+
+        function playSoundLineClear(lines = 1) {
+            const notes = [523, 659, 784, 1047];
+            const count = Math.min(lines + 1, notes.length);
+            for (let index = 0; index < count; index++) {
+                playSoundSynth(notes[index], 0.11, 'square', 0.075, notes[index] * 1.04, index * 0.065);
+            }
+        }
+
+        function playSoundGameOver() {
+            playSoundSynth(330, 0.18, 'square', 0.08, 247);
+            playSoundSynth(247, 0.2, 'square', 0.08, 165, 0.16);
+            playSoundSynth(165, 0.32, 'triangle', 0.09, 82, 0.34);
+        }
+
+
+        // --- SETUP DELLA GRIGLIA E RENDERING (FIX per mostrare i blocchi) ---
+
+        function createBoard() {
+            boardElement.style.gridTemplateColumns = `repeat(${BOARD_WIDTH}, 1fr)`;
+            boardElement.innerHTML = ''; // Pulizia iniziale
+
+            // Array logico di 20 righe * 10 colonne
+            board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(null));
+
+            // Generazione degli elementi DOM per ogni cella
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    const cellDiv = document.createElement('div');
+                    cellDiv.classList.add('grid-cell');
+                    boardElement.appendChild(cellDiv); 
+                }
+            }
+        }
+
+        // Funzione che disegna lo stato logico corrente sulla visualizzazione DOM.
+        function drawBoard() {
+            const cells = boardElement.children; 
+            let k = 0;
+
+            for (let y = 0; y < BOARD_HEIGHT; y++) {
+                for (let x = 0; x < BOARD_WIDTH; x++) {
+                    const cell = cells[y * BOARD_WIDTH + x];
+                    cell.className = 'grid-cell'; // Reset
+                    if (board[y][x] !== null) {
+                        // Applica la classe del blocco fisso (colore/tipo)
+                        cell.classList.add(board[y][x]); 
+                    }
+                }
+            }
+        }
+
+        // --- CICLO DI GIOCO CORE (GRAVITY FIX) ---
+
+        function getRandomTetromino() {
+            const types = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+            const randomType = types[Math.floor(Math.random() * types.length)];
+            const template = TETROMINOS[randomType];
+            // Usiamo sempre il primo stato iniziale per la caduta corrente
+            return { 
+                type: randomType, 
+                shapeData: template.shapeData, 
+                color: template.color 
+            };
+        }
+
+        function spawnNewPiece() {
+            const newTetromino = getRandomTetromino();
+            currentPiece = newTetromino;
+
+            // Collocazione centrata e sulla riga superiore
+            pieceX = Math.floor(BOARD_WIDTH / 2) - Math.floor(newTetromino.shapeData[0].length / 2);
+            pieceY = 0; // Riga 0 è la più alta
+
+            // Check immediato collisione (se il nuovo blocco appare già pieno, Game Over)
+            if (checkCollision(0, 0)) {
+                gameOver();
+                return false; // Game Over
+            }
+
+            // Aggiorna la posizione e disegna il blocco flottante sullo schermo
+            // (Nota: nell'implementazione completa si dovrebbe disegnarlo nella griglia fisica in movimento,
+            // ma per questo esempio lo simuliamo semplicemente muovendolo e rendendo il suo stato corrente.)
+            return true; // Successo nello spawn
+        }
+
+
+        // Check collisioni: il punto [y_offset][x_offset] del blocco è valido alla posizione (pieceX, pieceY) + (dx, dy)?
+        function checkCollision(dx, dy) {
+            const shape = currentPiece.shapeData; 
+
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x] === 1) { // Se questo punto del blocco è attivo
+                        const newY = pieceY + y + dy;
+                        const newX = pieceX + x + dx;
+
+                        // 1. Muri o Fondo
+                        if (newX < 0 || newX >= BOARD_WIDTH || newY >= BOARD_HEIGHT) {
+                            return true; 
+                        }
+                        // Solo verifica se stiamo scrivendo fuori dalla griglia attiva (Y>=0) E se la cella è già occupata
+                        if (newY >= 0 && newY < BOARD_HEIGHT && board[newY][newX] !== null) {
+                            return true; // Collisione con blocco fisso esistente
+                        }
+                    }
+                }
+            }
+            return false; // Nessuna collisione trovata
+        }
+
+        // Tenta di spostare il blocco, restituisce true se riuscito
+        function tryMovePiece(dx, dy) {
+            if (!checkCollision(dx, dy)) {
+                pieceX += dx;
+                pieceY += dy;
+                return true; // Movimento riuscito e blocco ora nella nuova posizione
+            } else {
+                return false; // Collisione, movimento fallito
+            }
+        }
+
+        // Fissa il blocco corrente nella griglia e genera uno nuovo
+        function lockPiece() {
+            const shape = currentPiece.shapeData;
+
+            // Fissa il pezzo nel board array
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x] === 1) {
+                        const absoluteY = pieceY + y;
+                        const absoluteX = pieceX + x;
+
+                        if (absoluteY >= 0) {
+                            board[absoluteY][absoluteX] = currentPiece.color; // Fissaggio permanente
+                        }
+                    }
+                }
+            }
+
+            clearLines(); 
+            // Aggiorna la visualizzazione dopo il blocco
+            drawBoard(); 
+
+            // Prossimo blocco o Game Over
+            if (!spawnNewPiece()) {
+                // Se non riusciamo a spawnare il nuovo blocco (colpisce subito)
+                gameOver(); 
+            } else {
+                 // Se riusciamo, resetta il timer e ricomincia la caduta
+                resetDropTimer(); 
+            }
+        }
+
+        // Gravità Principale: viene chiamata dal timer setInterval
+        function undrop() {
+            if (!isPlaying) return;
+
+            // Tenta di scendere (Gravità naturale: dy = 1)
+            if (!tryMovePiece(0, 1)) {
+                // Se non è riuscito a muoversi (gravità fallisce), significa che ha toccato qualcosa: BLOCCA!
+                lockPiece(); 
+            } else {
+                 // Se si è mosso, disegna la nuova posizione sullo schermo (aggiorna il rendering)
+                // Per rendere visibile questo movimento, dobbiamo chiamare drawBoard() qui.
+                 drawBoard(); 
+            }
+        }
+
+
+        function clearLines() {
+            // [Logica di cancellazione righe, punteggio e livello rimanente]
+            // ... (codice omesso per brevità ma esistente nella versione completa)
+        }
+
+        // --- Controlli e Loop Globale ---
+
+        function resetDropTimer() {
+            if (gameLoopId) clearInterval(gameLoopId);
+            // Avvio del ciclo di caduta alla velocità attuale (gameSpeed)
+            gameLoopId = setInterval(undrop, gameSpeed); 
+        }
+
+        function handleKeyPress(e) {
+            if (!isPlaying) return;
+
+            // Implementazione del controllo tastiera (sinistra, destra, giù, su/ruota)
+            // Quando un input viene valido (es. muovi di 1 cella), chiamiamo tryMovePiece e playSoundMove().
+        }
+
+        function startGame() {
+            // Reset stato (score, level, board array)
+            // ...
+            isPlaying = true;
+            startButton.innerText = "In Corso...";
+
+            spawnNewPiece(); 
+            resetDropTimer(); // Avvia la caduta!
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameLoopId);
+            playSoundGameOver(); 
+            // Mostra schermata GO e punteggio finale
+        }
+
+        // --- Avvio del tutto ---
+        window.onload = () => {
+            createBoard(); // Costruisce la griglia DOM
+            initAudio(); // Inizializza l'AudioContext quando possibile
+            document.addEventListener('keydown', handleKeyPress); 
+            startButton.onclick = () => isPlaying ? handleKeyPress({ key: 'p' }) : startGame();
+        };
+
+    </script>
+        <script>
+            (() => {
+                const nextPieceElement = document.getElementById('next-piece');
+                const types = Object.keys(TETROMINOS);
+                const gravityByLevel = [800, 717, 633, 550, 467, 383, 300, 217, 133, 100, 83, 67, 50];
+                let nextType = null;
+                let paused = false;
+
+                function drawNextPiece() {
+                    if (!nextType) return;
+                    const shape = TETROMINOS[nextType].shapeData;
+                    const width = Math.max(...shape.map(row => row.length));
+                    const height = shape.length;
+                    const offsetX = Math.floor((4 - width) / 2);
+                    const offsetY = Math.floor((4 - height) / 2);
+                    nextPieceElement.innerHTML = '';
+                    for (let y = 0; y < 4; y++) {
+                        for (let x = 0; x < 4; x++) {
+                            const cell = document.createElement('span');
+                            if (shape[y - offsetY]?.[x - offsetX] === 1) cell.classList.add('filled');
+                            nextPieceElement.appendChild(cell);
+                        }
+                    }
+                }
+
+                function takeNextType() {
+                    return types[Math.floor(Math.random() * types.length)];
+                }
+
+                function makePiece(type) {
+                    const template = TETROMINOS[type];
+                    return { type, color: template.color, shapeData: template.shapeData.map(row => [...row]) };
+                }
+
+                spawnNewPiece = function () {
+                    const type = nextType || takeNextType();
+                    nextType = takeNextType();
+                    currentPiece = makePiece(type);
+                    pieceX = Math.floor((BOARD_WIDTH - currentPiece.shapeData[0].length) / 2);
+                    pieceY = 0;
+                    drawNextPiece();
+                    if (checkCollision(0, 0)) {
+                        gameOver();
+                        return false;
+                    }
+                    return true;
+                };
+
+                drawBoard = function () {
+                    const cells = boardElement.children;
+                    for (let y = 0; y < BOARD_HEIGHT; y++) {
+                        for (let x = 0; x < BOARD_WIDTH; x++) {
+                            const cell = cells[y * BOARD_WIDTH + x];
+                            cell.className = 'grid-cell';
+                            if (board[y][x] !== null) cell.classList.add(board[y][x]);
+                        }
+                    }
+                    if (!currentPiece) return;
+                    const shape = currentPiece.shapeData;
+                    for (let y = 0; y < shape.length; y++) {
+                        for (let x = 0; x < shape[y].length; x++) {
+                            const boardY = pieceY + y;
+                            const boardX = pieceX + x;
+                            if (shape[y][x] && boardY >= 0 && boardY < BOARD_HEIGHT && boardX >= 0 && boardX < BOARD_WIDTH) {
+                                cells[boardY * BOARD_WIDTH + boardX].classList.add(currentPiece.color);
+                            }
+                        }
+                    }
+                };
+
+                clearLines = function () {
+                    let cleared = 0;
+                    for (let y = BOARD_HEIGHT - 1; y >= 0; y--) {
+                        if (board[y].every(cell => cell !== null)) {
+                            board.splice(y, 1);
+                            board.unshift(Array(BOARD_WIDTH).fill(null));
+                            cleared++;
+                            y++;
+                        }
+                    }
+                    if (!cleared) return;
+                    const points = [0, 40, 100, 300, 1200];
+                    score += points[cleared] * level;
+                    linesCleared += cleared;
+                    level = Math.floor(linesCleared / 10) + 1;
+                    gameSpeed = gravityByLevel[Math.min(level - 1, gravityByLevel.length - 1)] || 50;
+                    scoreElement.textContent = score;
+                    linesElement.textContent = linesCleared;
+                    levelElement.textContent = level;
+                    playSoundLineClear(cleared);
+                    resetDropTimer();
+                };
+
+                lockPiece = function () {
+                    const shape = currentPiece.shapeData;
+                    playSoundLock();
+                    for (let y = 0; y < shape.length; y++) {
+                        for (let x = 0; x < shape[y].length; x++) {
+                            if (shape[y][x]) board[pieceY + y][pieceX + x] = currentPiece.color;
+                        }
+                    }
+                    clearLines();
+                    if (isPlaying && spawnNewPiece()) drawBoard();
+                    else drawBoard();
+                };
+
+                resetDropTimer = function () {
+                    clearInterval(gameLoopId);
+                    if (isPlaying && !paused) gameLoopId = setInterval(undrop, gameSpeed);
+                };
+
+                function rotatePiece(direction) {
+                    if (currentPiece.type === 'O') return;
+                    const shape = currentPiece.shapeData;
+                    const size = shape.length;
+                    const rotated = Array.from({ length: size }, (_, y) =>
+                        Array.from({ length: size }, (_, x) => direction > 0 ? shape[size - 1 - x][y] : shape[x][size - 1 - y])
+                    );
+                    const oldShape = currentPiece.shapeData;
+                    currentPiece.shapeData = rotated;
+                    for (const offset of [0, -1, 1, -2, 2]) {
+                        if (!checkCollision(offset, 0)) {
+                            pieceX += offset;
+                            drawBoard();
+                            playSoundRotate();
+                            return;
+                        }
+                    }
+                    currentPiece.shapeData = oldShape;
+                }
+
+                handleKeyPress = function (event) {
+                    if (event.key === 'Enter' && !isPlaying) {
+                        startGame();
+                        return;
+                    }
+                    if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && isPlaying) {
+                        paused = !paused;
+                        if (paused) clearInterval(gameLoopId);
+                        else resetDropTimer();
+                        startButton.textContent = paused ? '[ RIPRENDI ]' : '[ PAUSA: P ]';
+                        return;
+                    }
+                    if (!isPlaying || paused) return;
+                    let moved = false;
+                    switch (event.key) {
+                        case 'ArrowLeft': moved = tryMovePiece(-1, 0); break;
+                        case 'ArrowRight': moved = tryMovePiece(1, 0); break;
+                        case 'ArrowDown':
+                            moved = tryMovePiece(0, 1);
+                            if (moved) score++;
+                            else lockPiece();
+                            scoreElement.textContent = score;
+                            break;
+                        case 'ArrowUp':
+                        case 'x':
+                        case 'X': rotatePiece(1); event.preventDefault(); return;
+                        case 'z':
+                        case 'Z': rotatePiece(-1); event.preventDefault(); return;
+                        case ' ': {
+                            event.preventDefault();
+                            playSoundDrop();
+                            let distance = 0;
+                            while (tryMovePiece(0, 1)) distance++;
+                            score += distance * 2;
+                            scoreElement.textContent = score;
+                            lockPiece();
+                            return;
+                        }
+                        default: return;
+                    }
+                    event.preventDefault();
+                    if (moved) {
+                        drawBoard();
+                        playSoundMove();
+                    }
+                };
+
+                startGame = function () {
+                    initAudio();
+                    clearInterval(gameLoopId);
+                    board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(null));
+                    nextType = null;
+                    currentPiece = null;
+                    score = 0;
+                    linesCleared = 0;
+                    level = 1;
+                    gameSpeed = gravityByLevel[0];
+                    paused = false;
+                    isPlaying = true;
+                    scoreElement.textContent = '0';
+                    linesElement.textContent = '0';
+                    levelElement.textContent = '1';
+                    gameOverScreen.style.display = 'none';
+                    startButton.textContent = '[ PAUSA: P ]';
+                    spawnNewPiece();
+                    drawBoard();
+                    resetDropTimer();
+                };
+
+                gameOver = function () {
+                    isPlaying = false;
+                    clearInterval(gameLoopId);
+                    finalScoreElement.textContent = score;
+                    gameOverScreen.style.display = 'flex';
+                    playSoundGameOver();
+                };
+
+                document.querySelectorAll('.touch-controls button').forEach(button => {
+                    button.addEventListener('click', () => {
+                        if (!isPlaying || paused) return;
+                        const action = button.dataset.action;
+                        if (action === 'left' && tryMovePiece(-1, 0)) { drawBoard(); playSoundMove(); }
+                        if (action === 'right' && tryMovePiece(1, 0)) { drawBoard(); playSoundMove(); }
+                        if (action === 'rotate') rotatePiece(1);
+                        if (action === 'down') handleKeyPress({ key: 'ArrowDown', preventDefault() {} });
+                        if (action === 'drop') handleKeyPress({ key: ' ', preventDefault() {} });
+                    });
+                });
+
+                startButton.textContent = '[ INIZIA ]';
+                document.querySelector('#game-over-screen button').textContent = '[ RICOMINCIA ]';
+            })();
+        </script>
+</body>
+</html>
