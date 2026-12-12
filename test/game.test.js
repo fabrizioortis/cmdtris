@@ -42,6 +42,22 @@ test('clears a full row, scores it, and does not persist scores', () => {
     assert.deepEqual(game.board[HEIGHT - 1], [null, null, null, null, 'O', 'O', null, null, null, null]);
 });
 
+test('awards the four-line Tetris bonus', () => {
+    const game = createGame(() => 0.5);
+    for (let y = HEIGHT - 4; y < HEIGHT; y++) {
+        for (let x = 0; x < WIDTH; x++) {
+            if (x !== 4) game.board[y][x] = 'J';
+        }
+    }
+    game.piece = { type: 'I', shape: [[1], [1], [1], [1]], x: 4, y: HEIGHT - 4 };
+
+    lockPiece(game);
+
+    assert.equal(game.lines, 4);
+    assert.equal(game.score, 1200);
+    assert.ok(game.board.every(row => row.every(cell => cell === null)));
+});
+
 test('hard drop awards distance points and locks the piece', () => {
     const game = createGame(() => 0.5);
     const distance = hardDrop(game);

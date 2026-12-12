@@ -12,6 +12,7 @@ const {
 const readline = require('node:readline');
 
 const GREEN = '\x1b[32m';
+const GOLD = '\x1b[1;33m';
 const RESET = '\x1b[0m';
 const DIM = '\x1b[2m';
 const EFFECT_BELLS = { move: 1, rotate: 2, lock: 1, drop: 2, lineClear: 3, gameOver: 4 };
@@ -20,6 +21,7 @@ let elapsed = 0;
 let lastFrame = Date.now();
 let stopped = false;
 let soundEnabled = true;
+let tetrisCelebrationUntil = 0;
 
 if (!process.stdin.isTTY || !process.stdout.isTTY) {
     process.stderr.write('CMDTRIS richiede un terminale interattivo. Avvialo con: node cmdtris.js\n');
@@ -31,6 +33,8 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
     process.stdout.write('\x1b[2J\x1b[H\x1b[?25l');
 
     function render() {
+        const celebrating = Date.now() < tetrisCelebrationUntil;
+        const blockColor = celebrating ? GOLD : GREEN;
         const view = game.board.map(row => [...row]);
         for (let y = 0; y < game.piece.shape.length; y++) {
             for (let x = 0; x < game.piece.shape[y].length; x++) {
@@ -54,10 +58,10 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
                         : '←→muovi ↓giu ↑ruota Zinv SPdrop Ppausa Mmute Qesci';
         const rows = [
             `+${'--'.repeat(WIDTH)}+`,
-            ...view.map(row => `|${row.map(cell => cell ? `${GREEN}[]${RESET}` : `${DIM}..${RESET}`).join('')}|`),
+            ...view.map(row => `|${row.map(cell => cell ? `${blockColor}[]${RESET}` : `${DIM}..${RESET}`).join('')}|`),
             `+${'--'.repeat(WIDTH)}+`,
             info,
-            controls
+            celebrating ? `${GOLD}*** TETRIS! 4 RIGHE! ***${RESET}` : controls
         ];
         process.stdout.write(`\x1b[H${rows.join('\n')}\x1b[J`);
     }
@@ -86,10 +90,22 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
         if (soundEnabled) process.stdout.write('\x07'.repeat(EFFECT_BELLS[effect]));
     }
 
+    function playTetrisEffect() {
+        tetrisCelebrationUntil = Date.now() + 1600;
+        if (!soundEnabled) return;
+        for (const delay of [0, 110, 220, 440, 550, 660]) {
+            setTimeout(() => {
+                if (soundEnabled && !stopped) process.stdout.write('\x07');
+            }, delay);
+        }
+    }
+
     function playTransitionEffect(previousPiece, previousLines, wasGameOver) {
+        const cleared = game.lines - previousLines;
+        if (cleared >= 4) playTetrisEffect();
+        else if (cleared > 0) playEffect('lineClear');
         if (!wasGameOver && game.gameOver) playEffect('gameOver');
-        else if (game.lines > previousLines) playEffect('lineClear');
-        else if (game.piece !== previousPiece) playEffect('lock');
+        else if (cleared === 0 && game.piece !== previousPiece) playEffect('lock');
     }
 
     function advanceGame() {
