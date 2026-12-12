@@ -12,8 +12,8 @@ CMDTRIS è un gioco di blocchi per terminale scritto in Node.js. Non richiede di
 Clona il repository e avvia il gioco:
 
 ```sh
-git clone https://github.com/fabrizioortis/tetris.git
-cd tetris
+git clone https://github.com/fabrizioortis/cmdtris.git
+cd cmdtris
 node cmdtris.js
 ```
 
