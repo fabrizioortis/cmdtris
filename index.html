@@ -96,6 +96,8 @@
             box-shadow: 0 0 28px #122817, inset 0 0 22px #0b1c0d;
         }
 
+        #game-main { display: flex; width: max-content; flex-direction: column; }
+
         #game-board {
             gap: 0;
             padding: 8px;
@@ -141,6 +143,33 @@
         #controls button:hover, #game-over-screen button:hover, .touch-controls button:hover { background: #15341b; }
         #controls button { margin-top: 12px; }
 
+        #high-scores {
+            width: 100%;
+            margin-top: 16px;
+            padding: 14px 12px;
+            border: 1px solid var(--dim);
+            background: #050b06;
+            box-shadow: inset 0 0 18px #0b1c0d;
+        }
+        .high-scores-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #24432a;
+        }
+        #high-scores h2 { margin: 0; font-size: 15px; }
+        #high-scores h2::before { content: "> "; color: var(--dim); }
+        .high-scores-label { color: var(--dim); font-size: 9px; }
+        #high-scores table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+        #high-scores th { padding: 6px 4px; color: var(--dim); font-size: 10px; text-align: left; }
+        #high-scores td { padding: 8px 4px; border-top: 1px solid #122817; color: #b8cdbb; }
+        #high-scores th:last-child, #high-scores td:last-child { text-align: right; }
+        #high-scores .record-row td { color: var(--phosphor); text-shadow: 0 0 8px #337b40; }
+        #high-scores-empty, #high-scores-status { margin: 12px 0 0; color: #829b87; font-size: 12px; }
+        #high-scores-status:not(:empty) { color: var(--phosphor); }
+
         #game-over-screen {
             position: fixed;
             z-index: 2;
@@ -165,6 +194,9 @@
             .grid-cell { width: min(5vw, 23px); height: min(4.7vw, 19px); font-size: min(3.4vw, 14px); }
             #sidebar { width: min(32vw, 145px); }
             #sidebar p { font-size: 11px; }
+            #high-scores { width: 100%; padding: 12px; }
+            .high-scores-label { font-size: 9px; }
+            #high-scores table { font-size: 11px; }
             .touch-controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: min(100%, 380px); margin-top: 12px; }
             .touch-controls button { min-height: 42px; padding: 4px 2px; font-size: 12px; touch-action: manipulation; }
         }
@@ -176,8 +208,25 @@
     <h1 id="game-title">TETRIS</h1>
 
     <div id="game-container">
-        <!-- La griglia del gioco (10x20) -->
-        <div id="game-board"></div>
+        <div id="game-main">
+            <!-- La griglia del gioco (10x20) -->
+            <div id="game-board"></div>
+
+            <section id="high-scores" aria-labelledby="high-scores-title">
+                <div class="high-scores-heading">
+                    <h2 id="high-scores-title">HIGH SCORES</h2>
+                    <span class="high-scores-label">TOP 5 / LOCALE</span>
+                </div>
+                <table aria-label="Classifica dei migliori punteggi">
+                    <thead>
+                        <tr><th scope="col">POS</th><th scope="col">PUNTEGGIO</th><th scope="col">DATA</th></tr>
+                    </thead>
+                    <tbody id="high-scores-body"></tbody>
+                </table>
+                <p id="high-scores-empty">Ancora nessun record: avvia una partita.</p>
+                <p id="high-scores-status" role="status" aria-live="polite"></p>
+            </section>
+        </div>
 
         <div id="sidebar">
             <h2>Stato</h2>
@@ -196,6 +245,7 @@
             
             <div id="controls">
                 <button id="start-button">[ INIZIA ]</button>
+                <button id="music-button" type="button" aria-pressed="true">[ MUSICA: ON ]</button>
             </div>
         </div>
     </div>
@@ -229,8 +279,79 @@
         const linesElement = document.getElementById('lines-cleared');
         const levelElement = document.getElementById('level');
         const startButton = document.getElementById('start-button');
+        const musicButton = document.getElementById('music-button');
         const gameOverScreen = document.getElementById('game-over-screen');
         const finalScoreElement = document.getElementById('final-score');
+        const highScoresBody = document.getElementById('high-scores-body');
+        const highScoresEmpty = document.getElementById('high-scores-empty');
+        const highScoresStatus = document.getElementById('high-scores-status');
+        const HIGH_SCORES_KEY = 'tetris-high-scores';
+        const MAX_HIGH_SCORES = 5;
+
+        function readHighScores() {
+            try {
+                const saved = window.localStorage.getItem(HIGH_SCORES_KEY);
+                if (saved === null) return [];
+                const parsed = JSON.parse(saved);
+                if (!Array.isArray(parsed)) throw new TypeError('La classifica salvata non è valida.');
+                return parsed
+                    .filter(entry => entry && Number.isSafeInteger(entry.score) && entry.score >= 0 && Number.isSafeInteger(entry.timestamp))
+                    .sort((a, b) => b.score - a.score || a.timestamp - b.timestamp)
+                    .slice(0, MAX_HIGH_SCORES);
+            } catch (error) {
+                console.error('Impossibile leggere la classifica locale.', error);
+                return null;
+            }
+        }
+
+        function renderHighScores(scores = readHighScores(), status = '') {
+            highScoresBody.replaceChildren();
+            highScoresStatus.textContent = status;
+            if (scores === null) {
+                highScoresEmpty.hidden = true;
+                highScoresStatus.textContent = status || 'Classifica non disponibile in questo browser.';
+                return;
+            }
+
+            highScoresEmpty.hidden = scores.length > 0;
+            for (const [index, entry] of scores.entries()) {
+                const row = document.createElement('tr');
+                if (index === 0) row.classList.add('record-row');
+
+                const rank = document.createElement('td');
+                rank.textContent = String(index + 1).padStart(2, '0');
+                const points = document.createElement('td');
+                points.textContent = new Intl.NumberFormat('it-IT').format(entry.score);
+                const date = document.createElement('td');
+                date.textContent = new Date(entry.timestamp).toLocaleDateString('it-IT', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                row.append(rank, points, date);
+                highScoresBody.append(row);
+            }
+        }
+
+        function recordHighScore(finalScore) {
+            const previousScores = readHighScores();
+            if (previousScores === null) {
+                renderHighScores(null);
+                return;
+            }
+
+            const updatedScores = [...previousScores, { score: finalScore, timestamp: Date.now() }]
+                .sort((a, b) => b.score - a.score || a.timestamp - b.timestamp)
+                .slice(0, MAX_HIGH_SCORES);
+            try {
+                window.localStorage.setItem(HIGH_SCORES_KEY, JSON.stringify(updatedScores));
+            } catch (error) {
+                console.error('Impossibile salvare il nuovo punteggio.', error);
+                renderHighScores(previousScores, 'Nuovo punteggio non salvato: archivio locale non disponibile.');
+                return;
+            }
+            renderHighScores(updatedScores);
+        }
 
         // --- Array e Stato di Gioco ---
         let board = []; 
@@ -289,12 +410,24 @@
         let audioContext;
         
         function initAudio() {
-            try {
-                if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
-            } catch (e) {
-                console.warn("Web Audio API non supportato o bloccato.");
+            const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextConstructor) {
+                console.warn("Web Audio API non supportato.");
+                return Promise.resolve(false);
             }
+
+            try {
+                if (!audioContext) audioContext = new AudioContextConstructor();
+            } catch (error) {
+                console.warn("Impossibile inizializzare Web Audio API.", error);
+                return Promise.resolve(false);
+            }
+
+            if (audioContext.state !== 'suspended') return Promise.resolve(true);
+            return audioContext.resume().then(() => true).catch(error => {
+                console.warn("Impossibile attivare Web Audio API.", error);
+                return false;
+            });
         }
 
         function playSoundSynth(frequency, duration = 0.1, type = 'square', volume = 0.1, endFrequency = null, delay = 0) {
@@ -316,7 +449,11 @@
                 oscillator.stop(startAt + duration + 0.01);
             };
 
-            if (audioContext.state === 'suspended') audioContext.resume().then(play).catch(() => {});
+            if (audioContext.state === 'suspended') {
+                audioContext.resume().then(play).catch(error => {
+                    console.warn("Impossibile riprodurre l'audio.", error);
+                });
+            }
             else play();
         }
 
@@ -348,6 +485,51 @@
             playSoundSynth(330, 0.18, 'square', 0.08, 247);
             playSoundSynth(247, 0.2, 'square', 0.08, 165, 0.16);
             playSoundSynth(165, 0.32, 'triangle', 0.09, 82, 0.34);
+        }
+
+        const musicNotes = [
+            392, 523, 587, 0, 659, 587, 523, 392,
+            440, 587, 659, 0, 784, 659, 587, 440,
+            349, 440, 523, 0, 587, 523, 440, 349,
+            392, 523, 659, 587, 523, 440, 392, 0
+        ];
+        let musicStep = 0;
+        let musicTimer = null;
+        let musicRunId = 0;
+        let musicEnabled = true;
+
+        function playMusicStep(runId) {
+            if (runId !== musicRunId || !musicEnabled || !isPlaying || !audioContext) return;
+
+            const frequency = musicNotes[musicStep];
+            if (frequency) {
+                playSoundSynth(frequency, 0.15, 'square', 0.035);
+                if (musicStep % 8 === 0) {
+                    const bassNotes = [98, 110, 87, 98];
+                    playSoundSynth(bassNotes[Math.floor(musicStep / 8)], 0.15, 'triangle', 0.025);
+                }
+            }
+
+            musicStep = (musicStep + 1) % musicNotes.length;
+            musicTimer = setTimeout(() => playMusicStep(runId), 180);
+        }
+
+        function startMusic() {
+            if (!musicEnabled || !isPlaying || musicTimer !== null) return;
+            const runId = ++musicRunId;
+            initAudio().then(audioReady => {
+                if (audioReady && runId === musicRunId && musicEnabled && isPlaying && musicTimer === null) {
+                    playMusicStep(runId);
+                }
+            });
+        }
+
+        function stopMusic() {
+            musicRunId++;
+            if (musicTimer !== null) {
+                clearTimeout(musicTimer);
+                musicTimer = null;
+            }
         }
 
 
@@ -545,7 +727,6 @@
         // --- Avvio del tutto ---
         window.onload = () => {
             createBoard(); // Costruisce la griglia DOM
-            initAudio(); // Inizializza l'AudioContext quando possibile
             document.addEventListener('keydown', handleKeyPress); 
             startButton.onclick = () => isPlaying ? handleKeyPress({ key: 'p' }) : startGame();
         };
@@ -689,8 +870,13 @@
                     }
                     if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && isPlaying) {
                         paused = !paused;
-                        if (paused) clearInterval(gameLoopId);
-                        else resetDropTimer();
+                        if (paused) {
+                            clearInterval(gameLoopId);
+                            stopMusic();
+                        } else {
+                            resetDropTimer();
+                            startMusic();
+                        }
                         startButton.textContent = paused ? '[ RIPRENDI ]' : '[ PAUSA: P ]';
                         return;
                     }
@@ -730,7 +916,6 @@
                 };
 
                 startGame = function () {
-                    initAudio();
                     clearInterval(gameLoopId);
                     board = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(null));
                     nextType = null;
@@ -741,11 +926,14 @@
                     gameSpeed = gravityByLevel[0];
                     paused = false;
                     isPlaying = true;
+                    musicStep = 0;
                     scoreElement.textContent = '0';
                     linesElement.textContent = '0';
                     levelElement.textContent = '1';
                     gameOverScreen.style.display = 'none';
                     startButton.textContent = '[ PAUSA: P ]';
+                    initAudio();
+                    startMusic();
                     spawnNewPiece();
                     drawBoard();
                     resetDropTimer();
@@ -754,7 +942,9 @@
                 gameOver = function () {
                     isPlaying = false;
                     clearInterval(gameLoopId);
+                    stopMusic();
                     finalScoreElement.textContent = score;
+                    recordHighScore(score);
                     gameOverScreen.style.display = 'flex';
                     playSoundGameOver();
                 };
@@ -773,6 +963,14 @@
 
                 startButton.textContent = '[ INIZIA ]';
                 document.querySelector('#game-over-screen button').textContent = '[ RICOMINCIA ]';
+                renderHighScores();
+                musicButton.addEventListener('click', () => {
+                    musicEnabled = !musicEnabled;
+                    musicButton.textContent = musicEnabled ? '[ MUSICA: ON ]' : '[ MUSICA: OFF ]';
+                    musicButton.setAttribute('aria-pressed', String(musicEnabled));
+                    if (musicEnabled && isPlaying && !paused) startMusic();
+                    else stopMusic();
+                });
             })();
         </script>
 </body>
