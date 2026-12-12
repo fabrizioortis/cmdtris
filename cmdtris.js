@@ -100,19 +100,17 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
         }
     }
 
-    function playLineClearEffect(lines) {
+    function playLineClearEffect() {
         if (!soundEnabled) return;
-        for (let pulse = 0; pulse < lines + 1; pulse++) {
-            setTimeout(() => {
-                if (soundEnabled && !stopped) process.stdout.write('\x07');
-            }, (pulse + 1) * 180);
-        }
+        setTimeout(() => {
+            if (soundEnabled && !stopped) process.stdout.write('\x07');
+        }, 180);
     }
 
     function playTransitionEffect(previousPiece, previousLines, wasGameOver) {
         const cleared = game.lines - previousLines;
         if (cleared >= 4) playTetrisEffect();
-        else if (cleared > 0) playLineClearEffect(cleared);
+        else if (cleared > 0) playLineClearEffect();
         if (!wasGameOver && game.gameOver) playEffect('gameOver');
         else if (cleared === 0 && game.piece !== previousPiece) playEffect('lock');
     }

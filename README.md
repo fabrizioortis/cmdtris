@@ -38,7 +38,7 @@ Non serve eseguire `npm install`: CMDTRIS usa solo moduli inclusi in Node.js.
 
 Il livello aumenta ogni 10 righe completate e la velocità di caduta cresce a ogni livello. Le righe completate assegnano, per livello, 40 punti (1 riga), 100 (2), 300 (3) o 1.200 (4 righe, “Tetris”). La discesa rapida e la caduta immediata assegnano punti aggiuntivi.
 
-CMDTRIS riproduce solo effetti sonori tramite la campanella del terminale; `M` li disattiva o riattiva. Le cancellazioni da una a tre righe hanno una sequenza di due, tre o quattro impulsi; un Tetris di 4 righe attiva una sequenza più ricca e un lampeggio della griglia. Non c'è musica di sottofondo.
+CMDTRIS riproduce solo effetti sonori tramite la campanella del terminale; `M` li disattiva o riattiva. Le cancellazioni da una a tre righe danno un singolo bip. Solo il Tetris di 4 righe attiva la sequenza sonora celebrativa e il lampeggio della griglia. Non c'è musica di sottofondo.
 
 ## Test
 
